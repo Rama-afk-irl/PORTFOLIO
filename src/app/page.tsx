@@ -34,6 +34,8 @@ const CATEGORIES: ProjectCategory[] = [
   "Algorithms",
 ];
 
+const COOLDOWN_MS = 24 * 60 * 60 * 1000; // 24 hours
+
 export default function PortfolioPage() {
   const [theme, setTheme] = useState<"light" | "dark">("dark");
   const [year, setYear] = useState<number>(2026);
@@ -49,8 +51,9 @@ export default function PortfolioPage() {
   const [contactName, setContactName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
   const [contactMessage, setContactMessage] = useState("");
+  const [botField, setBotField] = useState("");
   const [contactStatus, setContactStatus] = useState<
-    "idle" | "sending" | "sent" | "error"
+    "idle" | "sending" | "sent" | "error" | "cooldown"
   >("idle");
 
   const formattedJson = useMemo(
@@ -103,7 +106,18 @@ export default function PortfolioPage() {
 
   async function handleContactSubmit(e: FormEvent) {
     e.preventDefault();
+
+    if (botField.trim() !== "") return;
+
     if (!contactName.trim() || !contactEmail.trim() || !contactMessage.trim()) {
+      return;
+    }
+
+    const lastSent = Number(
+      window.localStorage.getItem("portfolio_last_contact") || "0"
+    );
+    if (Date.now() - lastSent < COOLDOWN_MS) {
+      setContactStatus("cooldown");
       return;
     }
 
@@ -131,9 +145,12 @@ export default function PortfolioPage() {
           name: contactName.trim(),
           email: contactEmail.trim(),
           message: contactMessage.trim(),
+          _gotcha: botField,
         }),
       });
       if (!res.ok) throw new Error("Failed");
+
+      window.localStorage.setItem("portfolio_last_contact", String(Date.now()));
       setContactStatus("sent");
       setContactName("");
       setContactEmail("");
@@ -184,7 +201,6 @@ export default function PortfolioPage() {
 
   return (
     <div className="min-h-screen">
-      {/* Top Navbar */}
       <header
         className="no-print sticky top-0 z-40 border-b backdrop-blur-md"
         style={{
@@ -256,7 +272,6 @@ export default function PortfolioPage() {
       </header>
 
       <main className="mx-auto max-w-6xl px-5 py-12">
-        {/* Hero with readable non-scrolling JSON side backdrop */}
         <section
           className="relative mb-16 overflow-hidden rounded-3xl border px-6 py-8 lg:px-8 lg:py-10"
           style={{ borderColor: "var(--border)" }}
@@ -336,7 +351,6 @@ export default function PortfolioPage() {
           </div>
         </section>
 
-        {/* Projects (text-only cards, no images) */}
         <section id="projects" className="mb-20 scroll-mt-24">
           <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -418,7 +432,6 @@ export default function PortfolioPage() {
           </div>
         </section>
 
-        {/* Experience & Education */}
         <section id="experience" className="mb-20 scroll-mt-24">
           <h2 className="mb-6 text-2xl font-bold tracking-tight">
             Experience &amp; Education
@@ -451,7 +464,6 @@ export default function PortfolioPage() {
           </div>
         </section>
 
-        {/* Skills */}
         <section id="skills" className="mb-20 scroll-mt-24">
           <h2 className="mb-6 text-2xl font-bold tracking-tight">
             Technical Skills
@@ -477,7 +489,6 @@ export default function PortfolioPage() {
           </div>
         </section>
 
-        {/* Contact */}
         <section id="contact" className="no-print mb-12 scroll-mt-24">
           <div className="card-surface grid gap-8 rounded-2xl p-6 md:grid-cols-2 md:p-8">
             <div>
@@ -524,6 +535,17 @@ export default function PortfolioPage() {
             </div>
 
             <form onSubmit={handleContactSubmit} className="space-y-4">
+              <input
+                type="text"
+                name="_gotcha"
+                value={botField}
+                onChange={(e) => setBotField(e.target.value)}
+                className="hidden"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+              />
+
               <div>
                 <label
                   htmlFor="contact-name"
@@ -596,6 +618,12 @@ export default function PortfolioPage() {
                     : "Opened your email client to finish sending."}
                 </p>
               )}
+              {contactStatus === "cooldown" && (
+                <p className="text-xs font-medium text-amber-500">
+                  You&apos;ve already sent a message recently. Please wait 24
+                  hours or copy {PROFILE.email} directly.
+                </p>
+              )}
               {contactStatus === "error" && (
                 <p className="text-xs font-medium text-red-500">
                   Could not send right now. Please use the email copy button.
@@ -606,7 +634,6 @@ export default function PortfolioPage() {
         </section>
       </main>
 
-      {/* Footer */}
       <footer
         className="border-t py-6 text-center text-xs"
         style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}
@@ -616,7 +643,6 @@ export default function PortfolioPage() {
         </p>
       </footer>
 
-      {/* Resume Preview + Print Modal */}
       {resumeOpen && (
         <div
           className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
@@ -756,7 +782,6 @@ export default function PortfolioPage() {
         </div>
       )}
 
-      {/* Case Study Modal */}
       {selectedProject && (
         <div
           className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
@@ -848,7 +873,6 @@ export default function PortfolioPage() {
         </div>
       )}
 
-      {/* Command Palette */}
       {cmdOpen && (
         <div
           className="no-print fixed inset-0 z-50 flex items-start justify-center bg-black/60 p-4 pt-24 backdrop-blur-sm"
