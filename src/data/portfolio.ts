@@ -25,8 +25,7 @@ export const PROFILE = {
   githubUrl: "https://github.com/Rama-afk-irl",
   githubHandle: "Rama-afk-irl",
   email: "rr7080650@gmail.com",
-  /** Optional: paste your free Formspree or Web3Forms endpoint URL here */
-  contactEndpoint: "",
+  contactEndpoint: "https://formspree.io/f/mjyrlpag",
   bio: "Information Technology graduate from Jeppiaar Engineering College focused on building full-stack web apps, Python automation tools, and practical AI/ML applications. Former intern at Agile Cyber Solutions.",
 };
 
